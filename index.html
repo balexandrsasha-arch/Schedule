@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Расписание</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--tx:#14213d;--mut:#667089;--ac:#2f5bea;--acs:#dfe7ff;--br:#d98a00;--brs:#fff1d1;--bd:#dde2ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1322;--card:#18203a;--tx:#eef1fb;--mut:#9aa4c0;--ac:#7f9bff;--acs:#26305c;--br:#f2b53a;--brs:#3a2f14;--bd:#2a3354;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1322;--card:#18203a;--tx:#eef1fb;--mut:#9aa4c0;--ac:#7f9bff;--acs:#26305c;--br:#f2b53a;--brs:#3a2f14;--bd:#2a3354;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:14px;max-width:520px;margin:0 auto}
+.main{background:var(--card);border-radius:22px;padding:18px;border:1px solid var(--bd)}
+.main.brk{background:var(--brs)}
+.lab{font-size:14px;color:var(--mut);margin:0 0 6px}
+.name{font-size:24px;font-weight:700;line-height:1.2;margin:0}
+.meta{font-size:15px;color:var(--mut);margin:4px 0 0}
+.big{font-size:46px;font-weight:800;letter-spacing:-.02em;margin:14px 0 2px;font-variant-numeric:tabular-nums;color:var(--ac);line-height:1}
+.brk .big{color:var(--br)}
+.cap{font-size:14px;color:var(--mut);margin:0}
+.bar{height:8px;border-radius:4px;background:var(--acs);margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:4px;width:0;transition:width 1s linear}
+.end{font-size:14px;color:var(--mut);margin:12px 2px}
+h2{font-size:15px;font-weight:600;margin:16px 2px 8px;color:var(--mut)}
+.row{display:flex;gap:12px;align-items:baseline;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+.row.now{border-color:var(--ac);background:var(--acs)}
+.t{font-size:14px;color:var(--mut);min-width:96px;font-variant-numeric:tabular-nums}
+.n{font-size:16px;font-weight:600;flex:1}
+.r{font-size:13px;color:var(--mut);text-align:right}
+details{margin-top:6px}
+summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--ac);padding:8px 2px}
+summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var S={
+1:[["08:00","08:40","86","Разговоры о важном"],["08:50","09:30","47","Русский язык"],["09:40","10:20","146","Английский язык"],["10:40","11:20","87","Алгебра"],["11:30","12:10","92","Биология"],["12:30","13:10","141","Физика"],["13:20","14:00","Спортзал","Физкультура"]],
+2:[["08:00","08:40","146","Английский язык"],["08:50","09:30","47","Русский язык"],["09:40","10:20","87","Вероятность и статистика"],["10:40","11:20","87","Алгебра"],["11:30","12:10","130","География"],["12:30","13:10","87","Геометрия"],["13:20","14:00","Спортзал","Физкультура"]],
+3:[["08:00","08:40","86","Информатика"],["08:50","09:30","47","Русский язык"],["09:40","10:20","47","Читательская грамотность"],["10:40","11:20","116","Труд (технология)"],["11:30","12:10","130","География"],["12:30","13:10","124","История"],["13:20","14:00","47","Литература"]],
+4:[["08:00","08:40","116","Труд (технология)"],["08:50","09:30","146","Английский язык"],["09:40","10:20","47","Литература"],["10:40","11:20","Внеурочка","Россия — мои горизонты"],["11:30","12:10","9","Музыка"],["12:30","13:10","124","История"],["13:20","14:00","141","Физика"]],
+5:[["08:00","08:40","","Физкультура"],["08:50","09:30","47","Русский язык"],["09:40","10:20","124","История"],["10:40","11:20","87","Алгебра"],["11:30","12:10","87","Геометрия"],["12:30","13:10","4, 5","Изобразительное искусство"]]
+};
+var DN=["воскресенье","понедельник","вторник","среду","четверг","пятницу","субботу"];
+var DS=["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+function T(s){var p=s.split(":");return p[0]*3600+p[1]*60}
+function pad(n){return String(n).padStart(2,"0")}
+function fmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return (h?h+":"+pad(m):pad(m))+":"+pad(c)}
+function room(l){return l[2]?(/^\d/.test(l[2])?"каб. "+l[2]:l[2]):""}
+function row(l,now){return '<div class="row'+(now?' now':'')+'"><span class="t">'+l[0]+' – '+l[1]+'</span><span class="n">'+l[3]+'</span><span class="r">'+room(l)+'</span></div>'}
+function tick(){
+var n=new Date(),ns=n.getHours()*3600+n.getMinutes()*60+n.getSeconds(),d=n.getDay(),L=S[d]||[];
+var cur=-1;L.forEach(function(l,i){if(ns>=T(l[0])&&ns<T(l[1]))cur=i});
+var nxt=L.findIndex(function(l){return ns<T(l[0])});
+var h="",up=[],list=L,listNow=cur,title="Сегодня";
+if(cur>=0){
+var l=L[cur],a=T(l[0]),b=T(l[1]);
+h='<div class="main"><p class="lab">Сейчас урок</p><p class="name">'+l[3]+'</p><p class="meta">'+l[0]+' – '+l[1]+(room(l)?', '+room(l):'')+'</p><p class="big">'+fmt(b-ns)+'</p><p class="cap">осталось до конца урока</p><div class="bar"><i style="width:'+Math.min(100,(ns-a)/(b-a)*100)+'%"></i></div></div>';
+up=L.slice(cur+1);
+}else if(nxt>=0){
+var l=L[nxt],brk=nxt>0;
+h='<div class="main'+(brk?' brk':'')+'"><p class="lab">'+(brk?'Перемена':'Уроки ещё не начались')+'</p><p class="name">Дальше: '+l[3]+'</p><p class="meta">'+l[0]+' – '+l[1]+(room(l)?', '+room(l):'')+'</p><p class="big">'+fmt(T(l[0])-ns)+'</p><p class="cap">до начала урока</p></div>';
+up=L.slice(nxt+1);
+}else{
+var k,dd=-1;for(k=1;k<=7;k++){if(S[(d+k)%7]){dd=(d+k)%7;break}}
+var f=S[dd][0];
+h='<div class="main"><p class="lab">'+(L.length?'Уроки на сегодня закончились':'Сегодня выходной')+'</p><p class="name">Следующий урок: '+f[3]+'</p><p class="meta">'+(k==1?'завтра':'в '+DN[dd])+', '+f[0]+' – '+f[1]+(room(f)?', '+room(f):'')+'</p></div>';
+list=S[dd];listNow=-1;title=DS[dd];
+}
+if(L.length&&(cur>=0||nxt>=0)){var e=T(L[L.length-1][1]);h+='<p class="end">Уроки закончатся в '+L[L.length-1][1]+' (через '+fmt(e-ns)+')</p>'}
+if(up.length){h+='<h2>Дальше</h2>'+up.slice(0,3).map(function(l){return row(l,false)}).join("")}
+h+='<details'+(window.__open?' open':'')+'><summary>Всё расписание: '+title.toLowerCase()+'</summary>'+list.map(function(l,i){return row(l,i===listNow)}).join("")+'</details>';
+var ap=document.getElementById("app"),old=ap.querySelector("details");
+window.__open=old?old.open:false;
+ap.innerHTML=h;
+var nd=ap.querySelector("details");if(window.__open)nd.open=true;
+}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
